@@ -2,14 +2,9 @@ import React from 'react';
 import { 
   X, 
   Layers, 
-  Cpu, 
   Sparkles, 
   Code2, 
-  Monitor, 
-  Smartphone, 
-  Globe, 
   ShieldCheck, 
-  Heart,
   Zap
 } from 'lucide-react';
 import { documentationData } from '../docs/documentationData';
@@ -27,33 +22,41 @@ export const AboutModal: React.FC<AboutModalProps> = ({
 }) => {
   if (!isOpen) return null;
 
+  const [rawVersion, rawCodename] = documentationData.version.split('-');
+  const displayVersion = rawVersion || documentationData.version;
+  const displayCodename = rawCodename || documentationData.releaseCodename;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-150">
       <div className="w-full max-w-lg bg-[#0E1522] border border-[#1E293B] rounded-2xl shadow-2xl flex flex-col overflow-hidden text-xs">
         {/* Header Banner */}
         <div className="p-6 bg-gradient-to-br from-indigo-950/60 via-[#0E1522] to-[#0A0F1A] border-b border-[#1E293B] flex items-start justify-between relative">
-          <div className="flex items-center gap-3">
-            <img
-              src="https://assets.smarttarget.com.br/company/target.svg"
-              alt="Drawing Studio Logo"
-              className="w-12 h-12 object-contain shrink-0 drop-shadow-md"
-            />
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-xl font-bold text-white tracking-tight">Drawing Studio</h2>
-                <span className="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-mono text-[10px]">
-                  v{documentationData.version}
-                </span>
-              </div>
-              <p className="text-slate-400 text-xs mt-0.5">
+          <div className="flex flex-col gap-2">
+            {/* Top row: Logo + App Name */}
+            <div className="flex items-center gap-3">
+              <img
+                src="https://assets.smarttarget.com.br/company/target.svg"
+                alt="Drawing Studio Logo"
+                className="w-11 h-11 object-contain shrink-0 drop-shadow-md"
+              />
+              <h2 className="text-xl font-bold text-white tracking-tight">Drawing Studio</h2>
+            </div>
+
+            {/* Directly below: Version v{X.Y.Z} & subtitle */}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-mono text-[11px] font-semibold">
+                v{displayVersion}
+              </span>
+              <span className="text-slate-400 text-xs">
                 Cross-Platform Vector Illustration & Motion Graphics Suite
-              </p>
+              </span>
             </div>
           </div>
 
           <button
             onClick={onClose}
             className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
+            aria-label="Close About modal"
           >
             <X className="w-4 h-4" />
           </button>
@@ -61,16 +64,10 @@ export const AboutModal: React.FC<AboutModalProps> = ({
 
         {/* Content Body */}
         <div className="p-6 flex flex-col gap-4 overflow-y-auto max-h-[60vh]">
-          {/* Release & Engine Metadata */}
-          <div className="grid grid-cols-2 gap-2 text-[11px]">
-            <div className="bg-slate-900/60 p-3 rounded-xl border border-slate-800 flex flex-col gap-1">
-              <span className="text-slate-500 uppercase text-[9px] font-mono">Build Codename</span>
-              <span className="font-semibold text-cyan-400">{documentationData.releaseCodename}</span>
-            </div>
-            <div className="bg-slate-900/60 p-3 rounded-xl border border-slate-800 flex flex-col gap-1">
-              <span className="text-slate-500 uppercase text-[9px] font-mono">AI Reasoning Core</span>
-              <span className="font-semibold text-indigo-400">Gemini 3.8 Flash (High Thinking)</span>
-            </div>
+          {/* Release Codename */}
+          <div className="bg-slate-900/60 p-3 rounded-xl border border-slate-800 flex items-center justify-between text-[11px]">
+            <span className="text-slate-500 uppercase text-[9px] font-mono">Build Codename</span>
+            <span className="font-semibold text-cyan-400">{displayCodename}</span>
           </div>
 
           {/* Architecture Highlights */}

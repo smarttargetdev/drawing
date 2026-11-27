@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   Download, 
   X, 
@@ -6,10 +6,9 @@ import {
   Image as ImageIcon, 
   FileText, 
   Smartphone, 
-  Check, 
+  CheckCircle2, 
   Loader2, 
-  Layers, 
-  Sparkles 
+  ExternalLink
 } from 'lucide-react';
 import { ProjectDocument } from '../types/editor';
 import { PluginExporter } from '../types/plugin';
@@ -20,6 +19,17 @@ import {
   downloadBlob 
 } from '../utils/svgParser';
 import { generateAnimatedSvgString } from '../utils/animationEngine';
+
+interface ApkDownloadInfo {
+  available: boolean;
+  fileName?: string;
+  downloadUrl?: string;
+  staticUrl?: string;
+  packageName?: string;
+  version?: string;
+  sizeBytes?: number;
+  sizeMb?: string;
+}
 
 interface ExportModalProps {
   isOpen: boolean;
@@ -34,11 +44,28 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   document,
   pluginExporters,
 }) => {
-  const [selectedFormat, setSelectedFormat] = useState<'svg' | 'png' | 'pdf' | string>('svg');
+  const [selectedFormat, setSelectedFormat] = useState<'svg' | 'png' | 'pdf' | 'apk' | string>('svg');
   const [pngScale, setPngScale] = useState<number>(2);
   const [includeBackground, setIncludeBackground] = useState<boolean>(true);
   const [includeAnimation, setIncludeAnimation] = useState<boolean>(false);
   const [isExporting, setIsExporting] = useState<boolean>(false);
+  const [apkInfo, setApkInfo] = useState<ApkDownloadInfo | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    fetch('/api/download/android-apk/info')
+      .then((res) => (res.ok ? res.json() : { available: false }))
+      .then((data) => {
+        if (!cancelled) setApkInfo(data);
+      })
+      .catch(() => {
+        if (!cancelled) setApkInfo({ available: false });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -85,12 +112,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         );
         downloadBlob(pdfBlob, `${filenameBase}.pdf`);
       } else if (selectedFormat === 'apk') {
-        const link = window.document.createElement('a');
-        link.href = '/downloads/drawing_studio.apk';
-        link.download = `${filenameBase}.apk`;
-        window.document.body.appendChild(link);
-        link.click();
-        window.document.body.removeChild(link);
+        const downloadUrl = apkInfo?.downloadUrl || '/api/download/android-apk';
+        const res = await fetch(downloadUrl);
+        if (!res.ok) {
+          throw new Error('Standalone Android APK build is not available yet.');
+        }
+        const blob = await res.blob();
+        downloadBlob(blob, apkInfo?.fileName || 'drawing_studio.apk');
       } else {
         // Plugin Exporter
         const exporter = pluginExporters.find(e => e.id === selectedFormat);
@@ -114,7 +142,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="w-full max-w-xl bg-[#0E1522] border border-[#1E293B] rounded-2xl shadow-2xl flex flex-col overflow-hidden text-xs">
+      <div className="w-full max-w-xl max-h-[90vh] bg-[#0E1522] border border-[#1E293B] rounded-2xl shadow-2xl flex flex-col overflow-hidden text-xs">
         {/* Header */}
         <div className="p-4 border-b border-[#1E293B] flex items-center justify-between bg-[#0A0F1A]">
           <div className="flex items-center gap-2">
@@ -130,8 +158,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         </div>
 
         {/* Format Selector Grid */}
-        <div className="p-4 flex flex-col gap-4">
-          <div className="grid grid-cols-5 gap-2">
+        <div className="p-4 flex flex-col gap-4 overflow-y-auto">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
             {/* SVG */}
             <button
               onClick={() => setSelectedFormat('svg')}
@@ -264,17 +292,35 @@ export const ExportModal: React.FC<ExportModalProps> = ({
             )}
 
             {selectedFormat === 'apk' && (
-              <div className="flex flex-col gap-1.5 text-slate-300">
-                <div className="flex items-center gap-2 text-emerald-400 font-medium">
-                  <Smartphone className="w-4 h-4" />
-                  <span>Standalone Android APK Application Package</span>
+              <div className="flex flex-col gap-2 text-slate-300">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-emerald-400 font-medium">
+                    <Smartphone className="w-4 h-4" />
+                    <span>Standalone Android APK Package</span>
+                  </div>
+                  {apkInfo?.available && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-mono">
+                      <CheckCircle2 className="w-3 h-3" />
+                      <span>v{apkInfo.version} · {apkInfo.sizeMb} MB</span>
+                    </span>
+                  )}
                 </div>
                 <p className="text-[11px] text-slate-400 leading-relaxed">
-                  Direct installable Android APK containing the complete Drawing Studio application wrapped with native WebView runtime, offline assets, AndroidManifest.xml, and debug testkey signatures.
+                  Installable standalone Android APK containing the Drawing Studio WebView app, offline assets, compiled Binary AXML AndroidManifest, resources.arsc, Dalvik classes.dex, and v1+v2 signatures.
                 </p>
-                <span className="text-[10px] text-slate-500 font-mono">
-                  Package: br.com.smarttarget.drawing · Distribution: /distribution/{'{version}'}/android/
-                </span>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800/80 text-[10px] font-mono">
+                  <span className="text-slate-500">
+                    Package: br.com.smarttarget.drawing · /distribution/{apkInfo?.version || '{version}'}/android/
+                  </span>
+                  <a
+                    href={apkInfo?.downloadUrl || '/api/download/android-apk'}
+                    download={apkInfo?.fileName || 'drawing_studio.apk'}
+                    className="inline-flex items-center gap-1 text-emerald-400 hover:text-emerald-300 underline underline-offset-2"
+                  >
+                    <span>Direct APK Link</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
               </div>
             )}
 

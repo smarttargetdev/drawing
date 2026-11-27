@@ -254,10 +254,48 @@ app.get('/api/health', (_req: Request, res: Response) => {
   res.json({ status: 'ok', service: 'Drawing Studio API' });
 });
 
-app.use('/downloads', express.static(path.resolve(__dirname, 'public', 'downloads')));
+app.use(
+  '/downloads',
+  express.static(path.resolve(__dirname, 'public', 'downloads'), {
+    setHeaders: (res, filePath) => {
+      if (filePath.endsWith('.apk')) {
+        res.setHeader('Content-Type', 'application/vnd.android.package-archive');
+      }
+    },
+  })
+);
+
+app.get('/api/download/android-apk/info', (_req: Request, res: Response) => {
+  const apkPath = path.resolve(__dirname, 'public', 'downloads', 'drawing_studio.apk');
+  if (!fs.existsSync(apkPath)) {
+    res.json({ available: false });
+    return;
+  }
+  const stat = fs.statSync(apkPath);
+  let version = '1.0.0-genesis';
+  try {
+    const vRaw = fs.readFileSync(path.resolve(__dirname, '.version.json'), 'utf-8');
+    const v = JSON.parse(vRaw);
+    version = `${v.major}.${v.minor}.${v.release}-${v.codename}`;
+  } catch {
+    // fallback version
+  }
+  res.json({
+    available: true,
+    fileName: `drawing_studio-${version}.apk`,
+    downloadUrl: '/api/download/android-apk',
+    staticUrl: '/downloads/drawing_studio.apk',
+    packageName: 'br.com.smarttarget.drawing',
+    version,
+    sizeBytes: stat.size,
+    sizeMb: (stat.size / (1024 * 1024)).toFixed(2),
+  });
+});
+
 app.get('/api/download/android-apk', (_req: Request, res: Response) => {
   const apkPath = path.resolve(__dirname, 'public', 'downloads', 'drawing_studio.apk');
   if (fs.existsSync(apkPath)) {
+    res.setHeader('Content-Type', 'application/vnd.android.package-archive');
     res.download(apkPath, 'drawing_studio.apk');
   } else {
     res.status(404).json({ error: 'Android APK not found' });

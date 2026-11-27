@@ -31,7 +31,6 @@ if (fs.existsSync(VERSION_FILE)) {
   try {
     const raw = fs.readFileSync(VERSION_FILE, 'utf-8');
     versionState = JSON.parse(raw);
-    // Increment release on build
     versionState.release += 1;
     versionState.buildCount += 1;
   } catch (err) {
@@ -39,6 +38,19 @@ if (fs.existsSync(VERSION_FILE)) {
   }
 } else {
   versionState.buildCount = 1;
+}
+
+const distBaseDir = path.join(rootDir, 'distribution');
+if (fs.existsSync(distBaseDir)) {
+  for (const entry of fs.readdirSync(distBaseDir)) {
+    const m = entry.match(/^(\d+)\.(\d+)\.(\d+)-/);
+    if (m && Number(m[1]) === versionState.major && Number(m[2]) === versionState.minor) {
+      const existingRel = Number(m[3]);
+      if (existingRel >= versionState.release) {
+        versionState.release = existingRel + 1;
+      }
+    }
+  }
 }
 
 // Write updated version state

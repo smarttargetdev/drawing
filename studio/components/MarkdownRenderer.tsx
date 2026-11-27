@@ -1,4 +1,124 @@
-import React from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import mermaid from 'mermaid';
+
+let mermaidInitialized = false;
+
+function ensureMermaidInit() {
+  if (mermaidInitialized) return;
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: 'dark',
+    securityLevel: 'strict',
+    themeVariables: {
+      darkMode: true,
+      background: '#0B101B',
+      primaryColor: '#1E293B',
+      primaryTextColor: '#F1F5F9',
+      primaryBorderColor: '#6366F1',
+      lineColor: '#38BDF8',
+      secondaryColor: '#0F172A',
+      tertiaryColor: '#131B2E',
+      fontFamily: 'Plus Jakarta Sans, JetBrains Mono, sans-serif',
+    },
+  });
+  mermaidInitialized = true;
+}
+
+const MermaidDiagramBlock: React.FC<{ code: string }> = ({ code }) => {
+  const uniqueId = useId().replace(/:/g, '_');
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [showSource, setShowSource] = useState(false);
+  const [renderError, setRenderError] = useState<string | null>(null);
+  const [svgMarkup, setSvgMarkup] = useState<string>('');
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function renderDiagram() {
+      try {
+        ensureMermaidInit();
+        const renderId = `mermaid_${uniqueId}_${Date.now()}`;
+        const { svg } = await mermaid.render(renderId, code.trim());
+        if (!cancelled) {
+          setSvgMarkup(svg);
+          setRenderError(null);
+        }
+      } catch (err: any) {
+        if (!cancelled) {
+          setRenderError(err?.message || 'Failed to render Mermaid diagram');
+          setSvgMarkup('');
+        }
+      }
+    }
+
+    renderDiagram();
+    return () => {
+      cancelled = true;
+    };
+  }, [code, uniqueId]);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || showSource || !svgMarkup) return;
+
+    while (el.firstChild) {
+      el.removeChild(el.firstChild);
+    }
+
+    try {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(svgMarkup, 'image/svg+xml');
+      const svgEl = doc.documentElement;
+
+      if (svgEl && svgEl.nodeName.toLowerCase() === 'svg') {
+        svgEl.querySelectorAll('script').forEach((s) => s.remove());
+        svgEl.querySelectorAll('*').forEach((node) => {
+          Array.from(node.attributes).forEach((attr) => {
+            if (attr.name.toLowerCase().startsWith('on')) {
+              node.removeAttribute(attr.name);
+            }
+          });
+        });
+        svgEl.classList.add('max-w-full', 'h-auto', 'mx-auto');
+        el.appendChild(window.document.importNode(svgEl, true));
+      }
+    } catch {
+      setRenderError('Invalid SVG output from Mermaid');
+    }
+  }, [svgMarkup, showSource]);
+
+  return (
+    <div className="my-3 rounded-xl overflow-hidden border border-slate-800 bg-[#0B101B]">
+      <div className="px-3 py-1.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between">
+        <span className="text-[10px] font-mono uppercase text-cyan-400">mermaid diagram</span>
+        <button
+          onClick={() => setShowSource((prev) => !prev)}
+          className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-mono text-slate-300 transition-colors"
+        >
+          {showSource ? 'View Diagram' : 'View Source'}
+        </button>
+      </div>
+
+      {showSource || renderError ? (
+        <div className="flex flex-col">
+          {renderError && (
+            <div className="px-3 py-1.5 bg-amber-950/40 border-b border-amber-800/50 text-[11px] text-amber-300">
+              Mermaid render note: {renderError}
+            </div>
+          )}
+          <pre className="p-3.5 overflow-x-auto font-mono text-[11px] text-cyan-200 leading-relaxed">
+            <code>{code}</code>
+          </pre>
+        </div>
+      ) : (
+        <div
+          ref={containerRef}
+          className="p-4 overflow-x-auto flex items-center justify-center min-h-[120px]"
+        />
+      )}
+    </div>
+  );
+};
 
 interface MarkdownRendererProps {
   content: string;
@@ -121,9 +241,9 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, sea
       continue;
     }
 
-    // Fenced code block
+    // Fenced code block (including Mermaid diagrams)
     if (trimmed.startsWith('```')) {
-      const lang = trimmed.slice(3).trim();
+      const lang = trimmed.slice(3).trim().toLowerCase();
       const codeLines: string[] = [];
       i++;
       while (i < lines.length && !lines[i].trim().startsWith('```')) {
@@ -131,18 +251,24 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content, sea
         i++;
       }
       i++; // skip closing ```
-      blocks.push(
-        <div key={`b-${blockKey++}`} className="my-3 rounded-xl overflow-hidden border border-slate-800 bg-[#0B101B]">
-          {lang && (
-            <div className="px-3 py-1 bg-slate-900/90 border-b border-slate-800 text-[10px] font-mono uppercase text-slate-400">
-              {lang}
-            </div>
-          )}
-          <pre className="p-3.5 overflow-x-auto font-mono text-[11px] text-cyan-200 leading-relaxed">
-            <code>{codeLines.join('\n')}</code>
-          </pre>
-        </div>
-      );
+      if (lang === 'mermaid') {
+        blocks.push(
+          <MermaidDiagramBlock key={`b-${blockKey++}`} code={codeLines.join('\n')} />
+        );
+      } else {
+        blocks.push(
+          <div key={`b-${blockKey++}`} className="my-3 rounded-xl overflow-hidden border border-slate-800 bg-[#0B101B]">
+            {lang && (
+              <div className="px-3 py-1 bg-slate-900/90 border-b border-slate-800 text-[10px] font-mono uppercase text-slate-400">
+                {lang}
+              </div>
+            )}
+            <pre className="p-3.5 overflow-x-auto font-mono text-[11px] text-cyan-200 leading-relaxed">
+              <code>{codeLines.join('\n')}</code>
+            </pre>
+          </div>
+        );
+      }
       continue;
     }
 

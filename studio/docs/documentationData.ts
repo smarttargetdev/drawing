@@ -129,26 +129,25 @@ Click **Plugins** in the top bar to inspect or toggle registered plugins:
 ## 1. System Topology & Philosophy
 Drawing Studio is an open-standard, cross-platform vector illustration and motion graphics environment engineered around a single unified TypeScript codebase. It eliminates the boundary between visual design tools and code-driven SVG manipulation by maintaining a deterministic, bidirectional Virtual SVG AST (Abstract Syntax Tree).
 
-\`\`\`
-┌────────────────────────────────────────────────────────────────────────┐
-│                        Drawing Studio Top Bar                           │
-│  [Wordmark]  [File / Edit / Plugins / Help]  [Studio | Split | XML]    │
-└────────────────────────────────────────────────────────────────────────┘
-┌──────────────┬──────────────────────────────────────────┬──────────────┐
-│  Left Dock   │             Universal Canvas             │  Right Dock  │
-│ ──────────── │ ──────────────────────────────────────── │ ──────────── │
-│ • Tool Rack  │ • Infinite Pan & Zoom Engine             │ • Alignment  │
-│   (V,A,P,R..)│ • Transform Bounding Box Gizmo           │ • Transforms │
-│ • Plugin     │ • Bezier Vertex & Tangent Manipulator    │ • Fill/Stroke│
-│   Tools      │ • Real-Time Primitives Drafter           │ • Text Props │
-│ • Document   │                                          │ • Canvas Dim │
-│   Layer Tree │ ──────────────────────────────────────── │ • Plugin     │
-│   Hierarchy  │ XML Code Editor Pane (Split or Code View)│   Effects    │
-└──────────────┴──────────────────────────────────────────┴──────────────┘
-┌────────────────────────────────────────────────────────────────────────┐
-│                   Motion Graphics Keyframe Timeline                    │
-│ [Play/Pause] [00:01.50 / 03.00s] [Keyframe Diamonds ◇] [Easing Selector]│
-└────────────────────────────────────────────────────────────────────────┘
+\`\`\`mermaid
+flowchart TB
+  TopBar["Drawing Studio Top Bar<br/>Wordmark · File / Edit / Plugins / Help · Studio / Split / XML"]
+
+  subgraph Workspace["Interactive Workspace"]
+    direction LR
+    LeftDock["Left Dock<br/>• Vector Tools (V, A, P, R, H, Z)<br/>• Plugin Tools<br/>• Document Layers"]
+    Hierarchy["SVG Hierarchy Panel<br/>• Recursive DOM Tree<br/>• Drag &amp; Drop Reparenting<br/>• Node ID &amp; Attributes"]
+    Canvas["Universal Canvas<br/>• Viewport Scale &amp; Pan<br/>• Interactive Rulers &amp; Snap Guides<br/>• Marquee Selection &amp; Bezier Edit"]
+    XmlPane["XML Source Pane<br/>• Live DOMParser Validation<br/>• Bidirectional AST Sync"]
+    RightDock["Right Dock<br/>• Alignment &amp; Bounds<br/>• Fill / Stroke / Text<br/>• Plugin Effects"]
+  end
+
+  Timeline["Motion Graphics Keyframe Timeline<br/>Play/Pause · Scrubbing · Keyframe Diamonds · Easing Curves"]
+
+  TopBar --> Workspace
+  Workspace --> Timeline
+  Canvas <--> XmlPane
+  Hierarchy <--> Canvas
 \`\`\`
 
 ---
