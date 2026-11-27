@@ -1,0 +1,288 @@
+import express, { Request, Response } from 'express';
+import dotenv from 'dotenv';
+import path from 'path';
+import fs from 'fs';
+import dns from 'dns/promises';
+import net from 'net';
+import { fileURLToPath } from 'url';
+import { GoogleGenAI, ThinkingLevel } from '@google/genai';
+
+dotenv.config();
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const app = express();
+const port = parseInt(process.env.PORT || '3000', 10);
+
+app.use(express.json({ limit: '10mb' }));
+
+// Helper to initialize GoogleGenAI with required User-Agent
+function getGenAI() {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error('GEMINI_API_KEY is not configured on the server.');
+  }
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      headers: {
+        'User-Agent': 'aistudio-build',
+      },
+    },
+  });
+}
+
+// Vector Generation & Editing with gemini-4-argon & ThinkingLevel.HIGH
+app.post('/api/gemini/generate-vector', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { prompt, currentSvg, action = 'create' } = req.body;
+    if (!prompt) {
+      res.status(400).json({ error: 'Prompt is required' });
+      return;
+    }
+
+    const ai = getGenAI();
+
+    const systemInstruction = `You are a world-class SVG vector artist, mathematician, and motion graphics engineer.
+Your task is to produce high-precision, production-grade SVG artwork based on user specifications.
+
+Guidelines:
+1. Return ONLY clean SVG markup enclosed within \`\`\`xml ... \`\`\` or \`\`\`svg ... \`\`\` code fence, followed optionally by a 1-sentence note of what was created or transformed.
+2. Ensure the root element is <svg viewBox="0 0 800 600" width="800" height="600" xmlns="http://www.w3.org/2000/svg"> (or appropriate dimensions).
+3. Use precise path coordinates, cubic beziers ('C', 'S'), quadratic beziers ('Q'), arcs ('A'), and smooth geometry.
+4. Utilize rich modern styling: gradients (<defs><linearGradient> or <radialGradient>), clean stroke caps, stroke-linejoin, and proper grouping (<g id="...">).
+5. Ensure every major group or path has an id and descriptive title/class for easy layer management in Vectura Studio.
+6. If the user asked to animate or keyframe, include SVG <animate> or <animateTransform> elements or CSS keyframes within a <style> tag.
+7. Avoid markdown headers, explanation essays, or code comments. Focus on producing pristine, valid SVG code.`;
+
+    let userContent = `User Request: ${prompt}`;
+    if (currentSvg && (action === 'modify' || action === 'enhance')) {
+      userContent += `\n\nExisting Canvas SVG context to modify/enhance:\n${currentSvg}`;
+    }
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-3.8-flash',
+      contents: userContent,
+      config: {
+        systemInstruction,
+        thinkingConfig: {
+          thinkingLevel: ThinkingLevel.HIGH,
+        },
+      },
+    });
+
+    const responseText = response.text || '';
+    
+    // Extract SVG from response
+    let extractedSvg = '';
+    const xmlMatch = responseText.match(/```(?:xml|svg)?\s*([\s\S]*?)```/i);
+    if (xmlMatch && xmlMatch[1].includes('<svg')) {
+      extractedSvg = xmlMatch[1].trim();
+    } else {
+      const rawSvgMatch = responseText.match(/<svg[\s\S]*?<\/svg>/i);
+      if (rawSvgMatch) {
+        extractedSvg = rawSvgMatch[0].trim();
+      }
+    }
+
+    res.json({
+      success: true,
+      rawOutput: responseText,
+      svg: extractedSvg,
+    });
+  } catch (error: any) {
+    console.error('Error generating vector artwork:', error);
+    res.status(500).json({
+      error: error.message || 'Failed to generate vector artwork',
+    });
+  }
+});
+
+// SVG Optimization & Path Clean-Up
+app.post('/api/gemini/optimize-svg', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { svgCode } = req.body;
+    if (!svgCode) {
+      res.status(400).json({ error: 'svgCode is required' });
+      return;
+    }
+
+    const ai = getGenAI();
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-3.8-flash',
+      contents: `Clean, optimize, and mathematically simplify the following SVG while preserving visual fidelity. Remove redundant nested <g> tags, normalize decimal precisions to 2 decimal places, simplify path strings, and ensure valid well-formed XML:\n\n${svgCode}`,
+      config: {
+        systemInstruction: 'You are an SVG optimization engine. Output ONLY the cleaned SVG inside an ```xml code block.',
+        thinkingConfig: {
+          thinkingLevel: ThinkingLevel.HIGH,
+        },
+      },
+    });
+
+    const responseText = response.text || '';
+    const xmlMatch = responseText.match(/```(?:xml|svg)?\s*([\s\S]*?)```/i);
+    const cleanedSvg = xmlMatch ? xmlMatch[1].trim() : responseText.match(/<svg[\s\S]*?<\/svg>/i)?.[0] || svgCode;
+
+    res.json({
+      success: true,
+      svg: cleanedSvg,
+    });
+  } catch (error: any) {
+    console.error('Error optimizing SVG:', error);
+    res.status(500).json({
+      error: error.message || 'Failed to optimize SVG',
+    });
+  }
+});
+
+function isPrivateOrBlockedIp(ip: string): boolean {
+  const normalized = ip.replace(/^::ffff:/i, '');
+  if (net.isIPv4(normalized)) {
+    const parts = normalized.split('.').map(Number);
+    if (parts[0] === 10) return true;
+    if (parts[0] === 127) return true;
+    if (parts[0] === 0) return true;
+    if (parts[0] === 169 && parts[1] === 254) return true;
+    if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return true;
+    if (parts[0] === 192 && parts[1] === 168) return true;
+    if (parts[0] >= 224) return true;
+    return false;
+  }
+  if (net.isIPv6(normalized)) {
+    const lower = normalized.toLowerCase();
+    if (lower === '::1' || lower === '::' || lower.startsWith('fc') || lower.startsWith('fd') || lower.startsWith('fe80')) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Fetch external SVG securely via server proxy (avoids browser CORS limits)
+app.post('/api/fetch-svg', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { url } = req.body;
+    if (!url || typeof url !== 'string') {
+      res.status(400).json({ error: 'A valid SVG URL is required' });
+      return;
+    }
+
+    let parsed: URL;
+    try {
+      parsed = new URL(url.trim());
+    } catch {
+      res.status(400).json({ error: 'Invalid URL format' });
+      return;
+    }
+
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      res.status(400).json({ error: 'Only HTTP and HTTPS URLs are supported' });
+      return;
+    }
+
+    const hostname = parsed.hostname.toLowerCase();
+    if (
+      hostname === 'localhost' ||
+      hostname.endsWith('.local') ||
+      hostname.endsWith('.internal') ||
+      isPrivateOrBlockedIp(hostname)
+    ) {
+      res.status(403).json({ error: 'Private or local network URLs are not permitted' });
+      return;
+    }
+
+    // Resolve DNS and verify target IP is public
+    try {
+      const addresses = await dns.lookup(hostname, { all: true });
+      if (addresses.some(addr => isPrivateOrBlockedIp(addr.address))) {
+        res.status(403).json({ error: 'Target host resolves to a restricted network address' });
+        return;
+      }
+    } catch {
+      res.status(400).json({ error: 'Could not resolve target hostname' });
+      return;
+    }
+
+    const upstream = await fetch(parsed.toString(), {
+      method: 'GET',
+      headers: {
+        'Accept': 'image/svg+xml, application/xml, text/xml, text/plain, */*',
+        'User-Agent': 'VectorStudio-SVG-Importer/1.0',
+      },
+      signal: AbortSignal.timeout(10000),
+    });
+
+    if (!upstream.ok) {
+      res.status(upstream.status).json({ error: `Remote server returned HTTP ${upstream.status}` });
+      return;
+    }
+
+    const contentLength = Number(upstream.headers.get('content-length') || 0);
+    if (contentLength > 2 * 1024 * 1024) {
+      res.status(413).json({ error: 'SVG file exceeds 2 MB size limit' });
+      return;
+    }
+
+    const text = await upstream.text();
+    if (Buffer.byteLength(text, 'utf8') > 2 * 1024 * 1024) {
+      res.status(413).json({ error: 'SVG file exceeds 2 MB size limit' });
+      return;
+    }
+
+    const svgMatch = text.match(/<svg[\s\S]*?<\/svg>/i);
+    if (!svgMatch) {
+      res.status(422).json({ error: 'URL did not return valid SVG markup (<svg> root element not found)' });
+      return;
+    }
+
+    const pathPart = parsed.pathname.split('/').filter(Boolean).pop() || 'web_vector.svg';
+    const cleanFilename = pathPart.replace(/\.[^/.]+$/, '') || 'web_vector';
+
+    res.json({
+      success: true,
+      svg: svgMatch[0],
+      title: cleanFilename,
+    });
+  } catch (error: any) {
+    console.error('Error fetching SVG URL:', error);
+    res.status(500).json({ error: error.message || 'Failed to fetch SVG from URL' });
+  }
+});
+
+app.get('/api/health', (_req: Request, res: Response) => {
+  res.json({ status: 'ok', service: 'Vector Studio API' });
+});
+
+app.use('/downloads', express.static(path.resolve(__dirname, 'public', 'downloads')));
+app.get('/api/download/android-apk', (_req: Request, res: Response) => {
+  const apkPath = path.resolve(__dirname, 'public', 'downloads', 'vector_studio.apk');
+  if (fs.existsSync(apkPath)) {
+    res.download(apkPath, 'vector_studio.apk');
+  } else {
+    res.status(404).json({ error: 'Android APK not found' });
+  }
+});
+
+// Setup Vite middleware in dev or static files in production
+async function startServer() {
+  if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    app.use(express.static(path.resolve(__dirname, 'dist')));
+    app.get('*', (_req: Request, res: Response) => {
+      res.sendFile(path.resolve(__dirname, 'dist', 'index.html'));
+    });
+  }
+
+  app.listen(port, '0.0.0.0', () => {
+    console.log(`Vector Studio running at http://0.0.0.0:${port}`);
+  });
+}
+
+startServer();
