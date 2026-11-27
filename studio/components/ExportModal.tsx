@@ -86,7 +86,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         downloadBlob(pdfBlob, `${filenameBase}.pdf`);
       } else if (selectedFormat === 'apk') {
         const link = window.document.createElement('a');
-        link.href = '/downloads/vector_studio.apk';
+        link.href = '/downloads/drawing_studio.apk';
         link.download = `${filenameBase}.apk`;
         window.document.body.appendChild(link);
         link.click();
@@ -270,10 +270,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   <span>Standalone Android APK Application Package</span>
                 </div>
                 <p className="text-[11px] text-slate-400 leading-relaxed">
-                  Direct installable Android APK containing the complete Vector Studio application wrapped with native WebView runtime, offline assets, AndroidManifest.xml, and debug testkey signatures.
+                  Direct installable Android APK containing the complete Drawing Studio application wrapped with native WebView runtime, offline assets, AndroidManifest.xml, and debug testkey signatures.
                 </p>
                 <span className="text-[10px] text-slate-500 font-mono">
-                  Package: com.vectorstudio.app · Distribution: /distribution/{'{version}'}/android/
+                  Package: br.com.smarttarget.drawing · Distribution: /distribution/{'{version}'}/android/
                 </span>
               </div>
             )}

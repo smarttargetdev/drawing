@@ -172,7 +172,7 @@ export function packageAndroidApk(options: ApkOptions): string {
   // 1. AndroidManifest.xml
   const manifestXml = `<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.vectorstudio.app"
+    package="br.com.smarttarget.drawing"
     android:versionCode="${versionCode}"
     android:versionName="${versionName}">
 
@@ -186,7 +186,7 @@ export function packageAndroidApk(options: ApkOptions): string {
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
-        android:label="Vector Studio"
+        android:label="Drawing Studio"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:hardwareAccelerated="true"
@@ -220,7 +220,7 @@ export function packageAndroidApk(options: ApkOptions): string {
 
   const stringsXml = `<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Vector Studio</string>
+    <string name="app_name">Drawing Studio</string>
     <string name="app_version">${versionName}</string>
 </resources>`;
   const stringsBuf = Buffer.from(stringsXml, 'utf-8');
@@ -248,7 +248,7 @@ export function packageAndroidApk(options: ApkOptions): string {
   }
 
   // 5. Build META-INF/MANIFEST.MF
-  let manifestMf = 'Manifest-Version: 1.0\nCreated-By: 17.0.18 (Vector Studio Packager)\nBuilt-By: Vector Studio\n\n';
+  let manifestMf = 'Manifest-Version: 1.0\nCreated-By: 17.0.18 (Drawing Studio Packager)\nBuilt-By: Drawing Studio\n\n';
   for (const name of Object.keys(fileHashes).sort()) {
     manifestMf += `Name: ${name}\nSHA1-Digest: ${fileHashes[name]}\n\n`;
   }
@@ -257,7 +257,7 @@ export function packageAndroidApk(options: ApkOptions): string {
 
   // 6. Build META-INF/CERT.SF
   const manifestSha1 = crypto.createHash('sha1').update(manifestMfBuf).digest('base64');
-  let certSf = `Signature-Version: 1.0\nCreated-By: Vector Studio APK Signer\nSHA1-Digest-Manifest: ${manifestSha1}\n\n`;
+  let certSf = `Signature-Version: 1.0\nCreated-By: Drawing Studio APK Signer\nSHA1-Digest-Manifest: ${manifestSha1}\n\n`;
   for (const name of Object.keys(fileHashes).sort()) {
     const headerChunk = `Name: ${name}\nSHA1-Digest: ${fileHashes[name]}\n\n`;
     const chunkSha1 = crypto.createHash('sha1').update(Buffer.from(headerChunk, 'utf-8')).digest('base64');

@@ -1,11 +1,11 @@
-# Vector Studio — Component Technical Reference
+# Drawing Studio — Component Technical Reference
 
 ## Overview
-Vector Studio is built with modular, highly composable React 19 functional components engineered for cross-platform rendering (Web, Desktop Electron/Tauri, Mobile PWA/WebView/React Native). This document describes the props, internal state, lifecycle, and event contracts for every component in the studio.
+Drawing Studio is built with modular, highly composable React 19 functional components engineered for cross-platform rendering (Web, Desktop Electron/Tauri, Mobile PWA/WebView/React Native). This document describes the props, internal state, lifecycle, and event contracts for every component in the studio.
 
 ---
 
-## 1. App (\`src/App.tsx\`)
+## 1. App (\`studio/App.tsx\`)
 The root application component orchestrating global studio state, document tree, snapshot history, active tool, view mode, timeline animation, and modal dialogs.
 
 ### State & Stores:
@@ -27,7 +27,7 @@ The root application component orchestrating global studio state, document tree,
 
 ---
 
-## 2. Header (\`src/components/Header.tsx\`)
+## 2. Header (\`studio/components/Header.tsx\`)
 Top application navigation bar enforcing the strict 3-zone Top Bar Contract.
 
 ### Props:
@@ -46,7 +46,7 @@ Top application navigation bar enforcing the strict 3-zone Top Bar Contract.
 
 ---
 
-## 3. Canvas (\`src/components/Canvas.tsx\`)
+## 3. Canvas (\`studio/components/Canvas.tsx\`)
 The central interactive vector rendering and manipulation canvas.
 
 ### Features:
@@ -60,7 +60,7 @@ The central interactive vector rendering and manipulation canvas.
 
 ---
 
-## 4. LeftDock (\`src/components/LeftDock.tsx\`)
+## 4. LeftDock (\`studio/components/LeftDock.tsx\`)
 Left floating panel housing the vector tool palette and recursive document layer tree.
 
 ### Sub-Sections:
@@ -77,7 +77,7 @@ Left floating panel housing the vector tool palette and recursive document layer
 
 ---
 
-## 5. RightDock (\`src/components/RightDock.tsx\`)
+## 5. RightDock (\`studio/components/RightDock.tsx\`)
 Right inspector dock providing numerical and visual control over vector properties.
 
 ### Sub-Sections:
@@ -91,7 +91,7 @@ Right inspector dock providing numerical and visual control over vector properti
 
 ---
 
-## 6. XmlEditorPane (\`src/components/XmlEditorPane.tsx\`)
+## 6. XmlEditorPane (\`studio/components/XmlEditorPane.tsx\`)
 Live bidirectional SVG XML source editor.
 
 ### Features:
@@ -103,7 +103,7 @@ Live bidirectional SVG XML source editor.
 
 ---
 
-## 7. Timeline (\`src/components/Timeline.tsx\`)
+## 7. Timeline (\`studio/components/Timeline.tsx\`)
 Motion graphics keyframe animator and sequencer.
 
 ### Features:
@@ -116,7 +116,7 @@ Motion graphics keyframe animator and sequencer.
 
 ---
 
-## 8. AiAssistantModal (\`src/components/AiAssistantModal.tsx\`)
+## 8. AiAssistantModal (\`studio/components/AiAssistantModal.tsx\`)
 Modal dialog powered by Gemini 3.8 Flash (\`gemini-3.8-flash\`) with high thinking level.
 
 ### Capabilities:
@@ -128,7 +128,7 @@ Modal dialog powered by Gemini 3.8 Flash (\`gemini-3.8-flash\`) with high thinki
 
 ---
 
-## 9. ExportModal (\`src/components/ExportModal.tsx\`)
+## 9. ExportModal (\`studio/components/ExportModal.tsx\`)
 Multi-format production exporter.
 
 ### Supported Outputs:
@@ -140,15 +140,15 @@ Multi-format production exporter.
 
 ---
 
-## 10. PluginManagerModal (\`src/components/PluginManagerModal.tsx\`)
+## 10. PluginManagerModal (\`studio/components/PluginManagerModal.tsx\`)
 Extensible architecture manager to inspect and toggle active plugins.
 
 ---
 
-## 11. DocsModal (\`src/components/DocsModal.tsx\`)
+## 11. DocsModal (\`studio/components/DocsModal.tsx\`)
 In-app interactive documentation reader displaying \`Documentation.md\`, \`Architecture.md\`, and \`Components.md\` with search and navigation.
 
 ---
 
-## 12. AboutModal (\`src/components/AboutModal.tsx\`)
+## 12. AboutModal (\`studio/components/AboutModal.tsx\`)
 Modal dialog presenting software information, build release codename, keyboard shortcuts cheatsheet, and cross-platform architecture specifications.

@@ -102,7 +102,7 @@ export const sampleCyberEmblem: ProjectDocument = {
       attributes: {
         x: 400,
         y: 530,
-        textContent: 'VECTURA STUDIO // 01',
+        textContent: 'DRAWING STUDIO // 01',
         fontSize: 14,
         fontFamily: 'JetBrains Mono',
         fontWeight: '600',

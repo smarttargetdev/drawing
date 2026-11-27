@@ -1,11 +1,25 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
+
+function readAppVersion(): string {
+  try {
+    const raw = fs.readFileSync(path.resolve(__dirname, '.version.json'), 'utf-8');
+    const v = JSON.parse(raw);
+    return `${v.major}.${v.minor}.${v.release}-${v.codename}`;
+  } catch {
+    return '1.0.0-genesis';
+  }
+}
 
 export default defineConfig(() => {
   return {
     plugins: [react(), tailwindcss()],
+    define: {
+      __APP_VERSION__: JSON.stringify(readAppVersion()),
+    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

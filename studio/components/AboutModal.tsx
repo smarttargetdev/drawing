@@ -33,12 +33,14 @@ export const AboutModal: React.FC<AboutModalProps> = ({
         {/* Header Banner */}
         <div className="p-6 bg-gradient-to-br from-indigo-950/60 via-[#0E1522] to-[#0A0F1A] border-b border-[#1E293B] flex items-start justify-between relative">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-cyan-400 flex items-center justify-center text-white font-black text-xl shadow-lg shadow-indigo-600/30">
-              V
-            </div>
+            <img
+              src="https://assets.smarttarget.com.br/company/target.svg"
+              alt="Drawing Studio Logo"
+              className="w-12 h-12 object-contain shrink-0 drop-shadow-md"
+            />
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-xl font-bold text-white tracking-tight">Vector Studio</h2>
+                <h2 className="text-xl font-bold text-white tracking-tight">Drawing Studio</h2>
                 <span className="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-mono text-[10px]">
                   v{documentationData.version}
                 </span>
@@ -134,7 +136,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
         {/* Footer */}
         <div className="p-4 border-t border-[#1E293B] bg-[#0A0F1A] flex items-center justify-between">
           <span className="text-slate-500 text-[11px]">
-            © Vector Studio · Open Vector Standards
+            © Drawing Studio · Open Vector Standards
           </span>
           <button
             onClick={onClose}

@@ -24,6 +24,8 @@ import { PluginManagerModal } from './components/PluginManagerModal';
 import { DocsModal, DocTab } from './components/DocsModal';
 import { AboutModal } from './components/AboutModal';
 import { OpenSvgUrlModal } from './components/OpenSvgUrlModal';
+import { SplashScreen } from './components/SplashScreen';
+import { documentationData } from './docs/documentationData';
 import { sampleCyberEmblem } from './utils/sampleDocuments';
 import { nodesToSvgString, svgStringToNodes, generateId, downloadBlob } from './utils/svgParser';
 import {
@@ -69,6 +71,7 @@ export default function App() {
   const [platform, setPlatform] = useState<PlatformPreset>('web');
   const [isHierarchyOpen, setIsHierarchyOpen] = useState<boolean>(true);
   const [mobilePanel, setMobilePanel] = useState<'none' | 'tools' | 'hierarchy' | 'inspector' | 'timeline'>('none');
+  const [showSplash, setShowSplash] = useState<boolean>(true);
 
   // Modals state
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
@@ -563,6 +566,15 @@ export default function App() {
 
   return (
     <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#070B12] text-slate-100 font-sans">
+      {/* Startup Splash Screen */}
+      {showSplash && (
+        <SplashScreen
+          appName="Drawing Studio"
+          version={documentationData.version}
+          onComplete={() => setShowSplash(false)}
+        />
+      )}
+
       {/* Toast Notification */}
       {toast && (
         <div className={`fixed bottom-16 right-6 z-50 px-4 py-2 rounded-xl text-xs font-medium shadow-2xl flex items-center gap-2 border animate-in fade-in slide-in-from-bottom-2 ${

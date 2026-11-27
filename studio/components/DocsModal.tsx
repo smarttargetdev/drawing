@@ -144,7 +144,7 @@ export const DocsModal: React.FC<DocsModalProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-bold text-slate-100 text-sm">Vector Studio Documentation</span>
+                <span className="font-bold text-slate-100 text-sm">Drawing Studio Documentation</span>
                 <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-mono text-[10px]">
                   v{documentationData.version}
                 </span>

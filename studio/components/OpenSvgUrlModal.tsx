@@ -78,7 +78,7 @@ export const OpenSvgUrlModal: React.FC<OpenSvgUrlModalProps> = ({
             <div>
               <h2 className="font-bold text-slate-100 text-sm">Open SVG from Web URL</h2>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                Import remote SVG artwork directly into the editable Vector Studio hierarchy
+                Import remote SVG artwork directly into the editable Drawing Studio hierarchy
               </p>
             </div>
           </div>

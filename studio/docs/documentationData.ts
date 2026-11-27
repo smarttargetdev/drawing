@@ -1,9 +1,9 @@
 export const documentationData = {
-  version: '1.0.0-genesis',
+  version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.5-genesis',
   releaseCodename: 'genesis',
-  documentation: `# Vector Studio — User Guide & Feature Manual
+  documentation: `# Drawing Studio — User Guide & Feature Manual
 
-Welcome to **Vector Studio**, the professional cross-platform vector illustration and motion graphics environment. Vector Studio bridges visual vector artistry with live SVG/XML code manipulation, multi-track animation keyframing, and production-grade export pipelines.
+Welcome to **Drawing Studio**, the professional cross-platform vector illustration and motion graphics environment. Drawing Studio bridges visual vector artistry with live SVG/XML code manipulation, multi-track animation keyframing, and production-grade export pipelines.
 
 ---
 
@@ -86,8 +86,8 @@ Click the **Export** button in the header to open the export hub:
 
 ---
 
-## 8. AI Vector Studio (Gemini 3.8 Flash)
-Click **AI Vector Studio** to open the generative assistant:
+## 8. AI Drawing Studio (Gemini 3.8 Flash)
+Click **AI Drawing Studio** to open the generative assistant:
 - **Generate Artwork**: Enter a prompt describing desired shapes, colors, or icons.
 - **Enhance Canvas**: Modifies or adds complementary geometry to your active selection.
 - **Optimize & Clean SVG**: Normalizes coordinates, strips redundant containers, and simplifies paths.
@@ -124,14 +124,14 @@ Click **Plugins** in the top bar to inspect or toggle registered plugins:
 | Space | Play / Pause motion timeline |
 `,
 
-  architecture: `# Vector Studio — Architectural Design Document
+  architecture: `# Drawing Studio — Architectural Design Document
 
 ## 1. System Topology & Philosophy
-Vector Studio is an open-standard, cross-platform vector illustration and motion graphics environment engineered around a single unified TypeScript codebase. It eliminates the boundary between visual design tools and code-driven SVG manipulation by maintaining a deterministic, bidirectional Virtual SVG AST (Abstract Syntax Tree).
+Drawing Studio is an open-standard, cross-platform vector illustration and motion graphics environment engineered around a single unified TypeScript codebase. It eliminates the boundary between visual design tools and code-driven SVG manipulation by maintaining a deterministic, bidirectional Virtual SVG AST (Abstract Syntax Tree).
 
 \`\`\`
 ┌────────────────────────────────────────────────────────────────────────┐
-│                        Vector Studio Top Bar                           │
+│                        Drawing Studio Top Bar                           │
 │  [Wordmark]  [File / Edit / Plugins / Help]  [Studio | Split | XML]    │
 └────────────────────────────────────────────────────────────────────────┘
 ┌──────────────┬──────────────────────────────────────────┬──────────────┐
@@ -156,7 +156,7 @@ Vector Studio is an open-standard, cross-platform vector illustration and motion
 ## 2. Core Architectural Pillars
 
 ### A. The Virtual SVG AST Pipeline
-Rather than directly querying or modifying mutable DOM nodes, Vector Studio manages an immutable tree of SvgNode objects:
+Rather than directly querying or modifying mutable DOM nodes, Drawing Studio manages an immutable tree of SvgNode objects:
 - **Serialization**: nodesToSvgString(nodes, canvasSettings) transforms the AST into clean, standard SVG markup.
 - **Deserialization**: svgStringToNodes(svgString) uses a sandboxed DOMParser to extract elements, viewBox bounds, and styling into the AST.
 - **Reconciliation**: When visual tools mutate elements, the AST updates instantly, emitting debounced snapshots to history and reflecting in the XML editor.
@@ -172,16 +172,16 @@ The animation subsystem operates independently from browser CSS animation during
 - **Timeline Engine**: Driven by requestAnimationFrame, interpolating values at timestamp T against neighboring keyframes.
 - **Property Tweening**: Handles continuous numbers (X, Y, Width, Height, Opacity, Rotation), hex colors (RGB linear color blending), and SVG path morphing.
 - **Easing Math**: Supports mathematical curves including Linear, Ease-In, Ease-Out, Ease-In-Out, Spring bounce, and Cubic Bezier curves.
-- **Standalone Export**: When exported with animation enabled, Vector Studio compiles the keyframe tracks into standalone CSS @keyframes embedded directly within the SVG <style> tag for native browser playback without external JavaScript.
+- **Standalone Export**: When exported with animation enabled, Drawing Studio compiles the keyframe tracks into standalone CSS @keyframes embedded directly within the SVG <style> tag for native browser playback without external JavaScript.
 
 ### D. Snapshot History & Undo/Redo Machine
-- Encapsulated within HistoryManager (src/utils/history.ts).
+- Encapsulated within HistoryManager (studio/utils/history.ts).
 - Maintains an immutable stack of snapshots capturing node tree, selection IDs, action labels, and timestamps.
 - Bounded depth (up to 60 snapshots) with automatic redo invalidation on new actions.
 - Global keyboard integration (Ctrl/Cmd+Z and Ctrl/Cmd+Y / Ctrl/Cmd+Shift+Z).
 
 ### E. Extensible Plugin Architecture
-Vector Studio features a plugin system (src/plugins/index.ts) allowing runtime injection of custom tools, appearance effects, platform exporters, and menu commands.
+Drawing Studio features a plugin system (studio/plugins/index.ts) allowing runtime injection of custom tools, appearance effects, platform exporters, and menu commands.
 
 ### F. Gemini 3.8 Flash Assistant Server Proxy
 All AI generative capabilities communicate through an Express backend route (/api/gemini/generate-vector and /api/gemini/optimize-svg):
@@ -197,58 +197,58 @@ On every production compilation (npm run build):
 3. **Distribution Packager**: Copies the compiled web application bundle, documentation artifacts (Components.md, Architecture.md, Documentation.md), and distribution manifest into /distribution/{major.minor.release-codename}.
 `,
 
-  components: `# Vector Studio — Component Technical Reference
+  components: `# Drawing Studio — Component Technical Reference
 
 ## Overview
-Vector Studio is built with modular, highly composable React 19 functional components engineered for cross-platform rendering. This document describes the props, internal state, lifecycle, and event contracts for every component in the studio.
+Drawing Studio is built with modular, highly composable React 19 functional components engineered for cross-platform rendering. This document describes the props, internal state, lifecycle, and event contracts for every component in the studio.
 
 ---
 
-## 1. App (src/App.tsx)
+## 1. App (studio/App.tsx)
 The root application component orchestrating global studio state, document tree, snapshot history, active tool, view mode, timeline animation, and modal dialogs.
 - State: doc, selectedNodeIds, activeTool, viewMode, platform, historyRef, toast.
 - Handlers: updateNodes, handleUpdateNode, handleDeleteSelected, handleDuplicateSelected, handleGroupSelected, handleUngroupSelected, handleUndo, handleRedo, handleAddKeyframe.
 
-## 2. Header (src/components/Header.tsx)
+## 2. Header (studio/components/Header.tsx)
 Top application navigation bar enforcing the strict 3-zone Top Bar Contract.
 - Dropdown Menus: File, Edit, Plugins, Help.
 - View Mode Selector: Studio, Split XML, XML Source.
 - Platform Simulator: Web, macOS, Windows, Linux, iOS, Android.
-- Quick Actions: AI Vector Studio, Export.
+- Quick Actions: AI Drawing Studio, Export.
 
-## 3. Canvas (src/components/Canvas.tsx)
+## 3. Canvas (studio/components/Canvas.tsx)
 The central interactive vector rendering and manipulation canvas.
 - Features: Infinite pan/zoom, 8-point transform bounding box, bezier anchor and tangent manipulators, shape drafters (Rect, Circle, Poly, Star, Line), pen tool, grid snapping, and eyedropper color sampler.
 
-## 4. LeftDock (src/components/LeftDock.tsx)
+## 4. LeftDock (studio/components/LeftDock.tsx)
 Left floating panel housing the vector tool palette and recursive document layer tree.
 - Sub-Sections: Vector Tools Grid, Plugin Tools, Document Layer Hierarchy Tree with visibility, locking, reordering, inline rename, and grouping.
 
-## 5. RightDock (src/components/RightDock.tsx)
+## 5. RightDock (studio/components/RightDock.tsx)
 Right inspector dock providing numerical and visual control over vector properties.
 - Sub-Sections: Alignment toolbar, Transform & Bounds, Fill Color & Swatches, Stroke & Border styling, Text properties, Artboard settings, and Plugin Effects rack.
 
-## 6. XmlEditorPane (src/components/XmlEditorPane.tsx)
+## 6. XmlEditorPane (studio/components/XmlEditorPane.tsx)
 Live bidirectional SVG XML source editor.
 - Features: Monospace editor with line numbers, live DOMParser syntax validation, format/prettify button, clipboard copy, and apply to canvas.
 
-## 7. Timeline (src/components/Timeline.tsx)
+## 7. Timeline (studio/components/Timeline.tsx)
 Motion graphics keyframe animator and sequencer.
 - Features: 60 FPS playback loop, scrub playhead needle, diamond keyframe indicators, easing curve selector, and property tracks.
 
-## 8. AiAssistantModal (src/components/AiAssistantModal.tsx)
+## 8. AiAssistantModal (studio/components/AiAssistantModal.tsx)
 Modal dialog powered by Gemini 3.8 Flash (gemini-3.8-flash) with high thinking level for generative artwork, selection enhancement, and SVG code optimization.
 
-## 9. ExportModal (src/components/ExportModal.tsx)
+## 9. ExportModal (studio/components/ExportModal.tsx)
 Multi-format production exporter supporting clean SVG, standalone animated SVG, high-res PNG (1x-8x), vector PDF, React Native TSX components, and CSS Data-URIs.
 
-## 10. PluginManagerModal (src/components/PluginManagerModal.tsx)
+## 10. PluginManagerModal (studio/components/PluginManagerModal.tsx)
 Extensible architecture manager to inspect and toggle installed plugins.
 
-## 11. DocsModal (src/components/DocsModal.tsx)
+## 11. DocsModal (studio/components/DocsModal.tsx)
 In-app interactive documentation reader displaying Documentation.md, Architecture.md, and Components.md with search and navigation.
 
-## 12. AboutModal (src/components/AboutModal.tsx)
+## 12. AboutModal (studio/components/AboutModal.tsx)
 Modal dialog presenting software information, build release codename (1.0.0-genesis), keyboard shortcuts cheatsheet, and cross-platform architecture specifications.
 `
 };

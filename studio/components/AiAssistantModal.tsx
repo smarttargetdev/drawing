@@ -110,7 +110,7 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-bold text-slate-100 text-sm">Gemini 3.8 Flash Vector Studio</span>
+                <span className="font-bold text-slate-100 text-sm">Gemini 3.8 Flash Drawing Studio</span>
                 <span className="px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-[10px] font-mono flex items-center gap-1">
                   <Cpu className="w-2.5 h-2.5" />
                   <span>Thinking: HIGH</span>
@@ -281,7 +281,7 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
               className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-medium flex items-center gap-2 shadow-lg shadow-emerald-600/30 transition-colors"
             >
               <Check className="w-4 h-4" />
-              <span>Insert into Vectura Canvas</span>
+              <span>Insert into Drawing Studio Canvas</span>
             </button>
           </div>
         )}

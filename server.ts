@@ -52,7 +52,7 @@ Guidelines:
 2. Ensure the root element is <svg viewBox="0 0 800 600" width="800" height="600" xmlns="http://www.w3.org/2000/svg"> (or appropriate dimensions).
 3. Use precise path coordinates, cubic beziers ('C', 'S'), quadratic beziers ('Q'), arcs ('A'), and smooth geometry.
 4. Utilize rich modern styling: gradients (<defs><linearGradient> or <radialGradient>), clean stroke caps, stroke-linejoin, and proper grouping (<g id="...">).
-5. Ensure every major group or path has an id and descriptive title/class for easy layer management in Vectura Studio.
+5. Ensure every major group or path has an id and descriptive title/class for easy layer management in Drawing Studio.
 6. If the user asked to animate or keyframe, include SVG <animate> or <animateTransform> elements or CSS keyframes within a <style> tag.
 7. Avoid markdown headers, explanation essays, or code comments. Focus on producing pristine, valid SVG code.`;
 
@@ -251,14 +251,14 @@ app.post('/api/fetch-svg', async (req: Request, res: Response): Promise<void> =>
 });
 
 app.get('/api/health', (_req: Request, res: Response) => {
-  res.json({ status: 'ok', service: 'Vector Studio API' });
+  res.json({ status: 'ok', service: 'Drawing Studio API' });
 });
 
 app.use('/downloads', express.static(path.resolve(__dirname, 'public', 'downloads')));
 app.get('/api/download/android-apk', (_req: Request, res: Response) => {
-  const apkPath = path.resolve(__dirname, 'public', 'downloads', 'vector_studio.apk');
+  const apkPath = path.resolve(__dirname, 'public', 'downloads', 'drawing_studio.apk');
   if (fs.existsSync(apkPath)) {
-    res.download(apkPath, 'vector_studio.apk');
+    res.download(apkPath, 'drawing_studio.apk');
   } else {
     res.status(404).json({ error: 'Android APK not found' });
   }
@@ -281,7 +281,7 @@ async function startServer() {
   }
 
   app.listen(port, '0.0.0.0', () => {
-    console.log(`Vector Studio running at http://0.0.0.0:${port}`);
+    console.log(`Drawing Studio running at http://0.0.0.0:${port}`);
   });
 }
 

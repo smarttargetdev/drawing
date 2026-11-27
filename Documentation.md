@@ -1,6 +1,6 @@
-# Vector Studio — User Guide & Feature Manual
+# Drawing Studio — User Guide & Feature Manual
 
-Welcome to **Vector Studio**, the professional cross-platform vector illustration and motion graphics environment. Vector Studio bridges visual vector artistry with live SVG/XML code manipulation, multi-track animation keyframing, and production-grade export pipelines.
+Welcome to **Drawing Studio**, the professional cross-platform vector illustration and motion graphics environment. Drawing Studio bridges visual vector artistry with live SVG/XML code manipulation, multi-track animation keyframing, and production-grade export pipelines.
 
 ---
 
@@ -9,7 +9,7 @@ Welcome to **Vector Studio**, the professional cross-platform vector illustratio
 ### A. Creating & Opening Projects
 - **New Blank Document**: Click **File > New Document** or press `Ctrl+N` to reset the canvas.
 - **Open Existing SVG**: Click **File > Open SVG File...** to import any `.svg` from your computer into an editable layer hierarchy.
-- **Save Project**: Click **File > Save Project (.vectura)** to download your complete project file including all layers, canvas configurations, and animation keyframes.
+- **Save Project**: Click **File > Save Project (.vector)** to download your complete project file including all layers, canvas configurations, and animation keyframes.
 - **Sample Projects**: Explore pre-built professional artwork via **File > Sample Projects** (*Cyber Pulse Emblem* or *Solar Orbit Motion*).
 
 ---
@@ -82,8 +82,8 @@ Click the **Export** button in the header to open the export hub:
 
 ---
 
-## 8. AI Vector Studio (Gemini 3.8 Flash)
-Click **AI Vector Studio** to open the generative assistant:
+## 8. AI Drawing Studio (Gemini 3.8 Flash)
+Click **AI Drawing Studio** to open the generative assistant:
 - **Generate Artwork**: Enter a prompt describing desired shapes, colors, or icons.
 - **Enhance Canvas**: Modifies or adds complementary geometry to your active selection.
 - **Optimize & Clean SVG**: Normalizes coordinates, strips redundant containers, and simplifies paths.
@@ -123,9 +123,9 @@ Click **Plugins** in the top bar to inspect or toggle registered plugins:
 
 ## 11. Distributions & Standalone Android APK
 
-Every build of Vector Studio produces a persistent release inside `/distribution/{major.minor.release-codename}`:
+Every build of Drawing Studio produces a persistent release inside `/distribution/{major.minor.release-codename}`:
 - **Never Ignored by Git**: Git tracking is explicitly enabled for all distributions via `!/distribution/**` in `.gitignore`.
-- **Standalone Android APK**: Bundled with native Android manifest, `classes.dex`, launcher icons, and signed certificates at `/distribution/{version}/android/vector_studio-{version}.apk`.
+- **Standalone Android APK**: Bundled with native Android manifest (`br.com.smarttarget.drawing`), `classes.dex`, launcher icons, and signed certificates at `/distribution/{version}/android/drawing_studio-{version}.apk`.
 - **Compiled Web App**: Preserved under `/distribution/{version}/app/`.
 - **Technical Documentation Artifacts**: `Components.md`, `Architecture.md`, and `Documentation.md` are copied on every build into `/distribution/{version}/docs/`.
 

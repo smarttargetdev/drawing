@@ -1,11 +1,11 @@
-# Vector Studio — Architectural Design Document
+# Drawing Studio — Architectural Design Document
 
 ## 1. System Topology & Philosophy
-Vector Studio is an open-standard, cross-platform vector illustration and motion graphics environment engineered around a single unified TypeScript codebase. It eliminates the boundary between visual design tools and code-driven SVG manipulation by maintaining a deterministic, bidirectional Virtual SVG AST (Abstract Syntax Tree).
+Drawing Studio is an open-standard, cross-platform vector illustration and motion graphics environment engineered around a single unified TypeScript codebase. It eliminates the boundary between visual design tools and code-driven SVG manipulation by maintaining a deterministic, bidirectional Virtual SVG AST (Abstract Syntax Tree).
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
-│                        Vector Studio Top Bar                           │
+│                        Drawing Studio Top Bar                           │
 │  [Wordmark]  [File / Edit / Plugins / Help]  [Studio | Split | XML]    │
 └────────────────────────────────────────────────────────────────────────┘
 ┌──────────────┬──────────────────────────────────────────┬──────────────┐
@@ -30,7 +30,7 @@ Vector Studio is an open-standard, cross-platform vector illustration and motion
 ## 2. Core Architectural Pillars
 
 ### A. The Virtual SVG AST Pipeline
-Rather than directly querying or modifying mutable DOM nodes, Vector Studio manages an immutable tree of SvgNode objects:
+Rather than directly querying or modifying mutable DOM nodes, Drawing Studio manages an immutable tree of SvgNode objects:
 - **Serialization**: `nodesToSvgString(nodes, canvasSettings)` transforms the AST into clean, standard SVG markup.
 - **Deserialization**: `svgStringToNodes(svgString)` uses a sandboxed DOMParser to extract elements, viewBox bounds, and styling into the AST.
 - **Reconciliation**: When visual tools mutate elements, the AST updates instantly, emitting debounced snapshots to history and reflecting in the XML editor.
@@ -46,16 +46,16 @@ The animation subsystem operates independently from browser CSS animation during
 - **Timeline Engine**: Driven by `requestAnimationFrame`, interpolating values at timestamp $T$ against neighboring keyframes.
 - **Property Tweening**: Handles continuous numbers (X, Y, Width, Height, Opacity, Rotation), hex colors (RGB linear color blending), and SVG path morphing.
 - **Easing Math**: Supports mathematical curves including Linear, Ease-In ($t^2$), Ease-Out, Ease-In-Out, Spring bounce, and Cubic Bezier curves.
-- **Standalone Export**: When exported with animation enabled, Vector Studio compiles the keyframe tracks into standalone CSS `@keyframes` embedded directly within the SVG `<style>` tag for native browser playback without external JavaScript.
+- **Standalone Export**: When exported with animation enabled, Drawing Studio compiles the keyframe tracks into standalone CSS `@keyframes` embedded directly within the SVG `<style>` tag for native browser playback without external JavaScript.
 
 ### D. Snapshot History & Undo/Redo Machine
-- Encapsulated within `HistoryManager` (`src/utils/history.ts`).
+- Encapsulated within `HistoryManager` (`studio/utils/history.ts`).
 - Maintains an immutable stack of snapshots capturing node tree, selection IDs, action labels, and timestamps.
 - Bounded depth (up to 60 snapshots) with automatic redo invalidation on new actions.
 - Global keyboard integration (`Ctrl/Cmd+Z` and `Ctrl/Cmd+Y` / `Ctrl/Cmd+Shift+Z`).
 
 ### E. Extensible Plugin Architecture
-Vector Studio features a plugin system (`src/plugins/index.ts`) allowing runtime injection of custom tools, appearance effects, platform exporters, and menu commands.
+Drawing Studio features a plugin system (`studio/plugins/index.ts`) allowing runtime injection of custom tools, appearance effects, platform exporters, and menu commands.
 
 ### F. Gemini 3.8 Flash Assistant Server Proxy
 All AI generative capabilities communicate through an Express backend route (`/api/gemini/generate-vector` and `/api/gemini/optimize-svg`):

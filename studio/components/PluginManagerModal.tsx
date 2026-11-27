@@ -54,7 +54,7 @@ export const PluginManagerModal: React.FC<PluginManagerModalProps> = ({
         <div className="p-4 border-b border-[#1E293B] flex items-center justify-between bg-[#0A0F1A]">
           <div className="flex items-center gap-2">
             <Puzzle className="w-4 h-4 text-indigo-400" />
-            <span className="font-bold text-slate-100 text-sm">Vectura Plugin Architecture</span>
+            <span className="font-bold text-slate-100 text-sm">Drawing Studio Plugin Architecture</span>
           </div>
           <button
             onClick={onClose}

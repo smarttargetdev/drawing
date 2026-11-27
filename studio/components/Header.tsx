@@ -107,11 +107,13 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Left Zone: Brand Wordmark & Document Title */}
       <div className="flex items-center gap-1.5 sm:gap-3 shrink-0 min-w-0">
         <div className="flex items-center gap-1.5 sm:gap-2">
-          <div className="w-6 h-6 rounded bg-gradient-to-tr from-indigo-600 to-cyan-400 flex items-center justify-center font-bold text-white shadow-sm shadow-indigo-500/20 text-xs shrink-0">
-            V
-          </div>
+          <img
+            src="https://assets.smarttarget.com.br/company/target.svg"
+            alt="Drawing Studio Logo"
+            className="w-7 h-7 object-contain shrink-0 drop-shadow-sm"
+          />
           <span className="hidden lg:inline font-bold tracking-tight text-slate-100 text-sm whitespace-nowrap">
-            Vector Studio
+            Drawing Studio
           </span>
         </div>
 
@@ -296,7 +298,7 @@ export const Header: React.FC<HeaderProps> = ({
                     className="w-full text-left px-3 py-1.5 hover:bg-indigo-600/20 hover:text-indigo-300 flex items-center gap-2"
                   >
                     <Info className="w-3.5 h-3.5 text-purple-400" />
-                    <span>About Vector Studio</span>
+                    <span>About Drawing Studio</span>
                   </button>
                 </div>
               </>
@@ -406,11 +408,11 @@ export const Header: React.FC<HeaderProps> = ({
 
         <button
           onClick={onOpenAiModal}
-          title="AI Vector Studio"
+          title="AI Drawing Studio"
           className="px-2 sm:px-3 py-1.5 rounded-lg bg-gradient-to-r from-indigo-500/20 to-purple-500/20 border border-indigo-500/30 text-indigo-300 hover:text-white hover:border-indigo-400 transition-all flex items-center gap-1.5 font-medium shadow-sm"
         >
           <Sparkles className="w-3.5 h-3.5 text-indigo-400 animate-pulse" />
-          <span className="hidden sm:inline">AI Vector Studio</span>
+          <span className="hidden sm:inline">AI Drawing Studio</span>
         </button>
 
         <button

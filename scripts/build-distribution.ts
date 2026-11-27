@@ -46,7 +46,7 @@ fs.writeFileSync(VERSION_FILE, JSON.stringify(versionState, null, 2), 'utf-8');
 
 const versionString = `${versionState.major}.${versionState.minor}.${versionState.release}-${versionState.codename}`;
 console.log(`\n========================================`);
-console.log(`Vector Studio Distribution Packager`);
+console.log(`Drawing Studio Distribution Packager`);
 console.log(`Active Release: ${versionString}`);
 console.log(`========================================\n`);
 
@@ -97,7 +97,7 @@ if (fs.existsSync(compiledDistDir)) {
 }
 
 // 5. Wrap application as standalone Android APK and copy to distribution folder
-const apkFileName = `vector_studio-${versionString}.apk`;
+const apkFileName = `drawing_studio-${versionString}.apk`;
 const outputApkPath = path.join(distOutputDir, apkFileName);
 const androidSubDir = path.join(distOutputDir, 'android');
 if (!fs.existsSync(androidSubDir)) {
@@ -121,7 +121,7 @@ const publicDownloadsDir = path.join(rootDir, 'public', 'downloads');
 if (!fs.existsSync(publicDownloadsDir)) {
   fs.mkdirSync(publicDownloadsDir, { recursive: true });
 }
-const webDownloadApk = path.join(publicDownloadsDir, 'vector_studio.apk');
+const webDownloadApk = path.join(publicDownloadsDir, 'drawing_studio.apk');
 fs.copyFileSync(outputApkPath, webDownloadApk);
 console.log(`✓ Published web-downloadable Android APK at: ${webDownloadApk}`);
 
@@ -143,7 +143,8 @@ console.log(`✓ Bundled technical documentation to: ${distOutputDir}`);
 // 7. Write distribution manifest
 const apkStat = fs.statSync(outputApkPath);
 const manifest = {
-  application: 'Vector Studio',
+  application: 'Drawing Studio',
+  namespace: 'br.com.smarttarget.drawing',
   version: versionString,
   releaseCodename: versionState.codename,
   major: versionState.major,
@@ -155,7 +156,7 @@ const manifest = {
     fileName: apkFileName,
     filePath: outputApkPath,
     fileSizeMb: (apkStat.size / (1024 * 1024)).toFixed(2),
-    packageName: 'com.vectorstudio.app',
+    packageName: 'br.com.smarttarget.drawing',
   },
   artifacts: docFiles,
   distributionPath: distOutputDir,
