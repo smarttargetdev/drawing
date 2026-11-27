@@ -24,9 +24,12 @@ import { PluginManagerModal } from './components/PluginManagerModal';
 import { DocsModal, DocTab } from './components/DocsModal';
 import { AboutModal } from './components/AboutModal';
 import { OpenSvgUrlModal } from './components/OpenSvgUrlModal';
+import { SettingsModal } from './components/SettingsModal';
 import { SplashScreen } from './components/SplashScreen';
 import { documentationData } from './docs/documentationData';
 import { sampleCyberEmblem } from './utils/sampleDocuments';
+import { SettingsScreenId, SystemSettings } from './types/settings';
+import { loadSystemSettings, resetSystemSettings, saveSystemSettings } from './utils/settingsStorage';
 import { nodesToSvgString, svgStringToNodes, generateId, downloadBlob } from './utils/svgParser';
 import {
   findNodeById,
@@ -63,15 +66,18 @@ import {
 } from 'lucide-react';
 
 export default function App() {
+  const [systemSettings, setSystemSettings] = useState<SystemSettings>(() => loadSystemSettings());
   // Document state initialized with the rich Cyber Emblem sample
   const [doc, setDoc] = useState<ProjectDocument>(sampleCyberEmblem);
   const [selectedNodeIds, setSelectedNodeIds] = useState<string[]>(['central_energy_orb']);
   const [activeTool, setActiveTool] = useState<ToolType | string>('select');
   const [viewMode, setViewMode] = useState<ViewMode>('canvas');
-  const [platform, setPlatform] = useState<PlatformPreset>('web');
+  const [platform, setPlatform] = useState<PlatformPreset>(() => loadSystemSettings().defaultPlatform);
   const [isHierarchyOpen, setIsHierarchyOpen] = useState<boolean>(true);
   const [mobilePanel, setMobilePanel] = useState<'none' | 'tools' | 'hierarchy' | 'inspector' | 'timeline'>('none');
-  const [showSplash, setShowSplash] = useState<boolean>(true);
+  const [splashMode, setSplashMode] = useState<'startup' | 'manual' | null>(() =>
+    loadSystemSettings().showSplashOnStartup ? 'startup' : null
+  );
 
   // Modals state
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
@@ -81,12 +87,16 @@ export default function App() {
   const [activeDocTab, setActiveDocTab] = useState<DocTab>('documentation');
   const [isAboutModalOpen, setIsAboutModalOpen] = useState(false);
   const [isOpenUrlModalOpen, setIsOpenUrlModalOpen] = useState(false);
+  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
+  const [settingsScreen, setSettingsScreen] = useState<SettingsScreenId>('ai');
 
   // Toast notification state
   const [toast, setToast] = useState<{ message: string; type: 'info' | 'success' | 'warning' | 'error' } | null>(null);
 
   // Undo / Redo History Manager
-  const historyRef = useRef<HistoryManager>(new HistoryManager(sampleCyberEmblem.rootNodes, ['central_energy_orb']));
+  const historyRef = useRef<HistoryManager>(
+    new HistoryManager(sampleCyberEmblem.rootNodes, ['central_energy_orb'], loadSystemSettings().historyMaxDepth)
+  );
   const [, setHistoryTick] = useState(0); // Trigger re-render on history push/undo/redo
 
   const notify = useCallback((message: string, type: 'info' | 'success' | 'warning' | 'error' = 'info') => {
@@ -96,8 +106,8 @@ export default function App() {
 
   // Sync XML representation
   const currentSvgString = useMemo(() => {
-    return nodesToSvgString(doc.rootNodes, doc.canvas, { standalone: true });
-  }, [doc.rootNodes, doc.canvas]);
+    return nodesToSvgString(doc.rootNodes, doc.canvas, { standalone: systemSettings.svgExportStandalone });
+  }, [doc.rootNodes, doc.canvas, systemSettings.svgExportStandalone]);
 
   // Compute animated attributes map for active keyframes
   const animatedAttributesMap = useMemo(() => {
@@ -324,7 +334,7 @@ export default function App() {
   }, [selectedNodeIds, doc.rootNodes, doc.canvas, handleUpdateNode]);
 
   // Keyframing helpers
-  const handleAddKeyframe = useCallback((elementId: string, property: Keyframe['property'], value: any, easing: EasingType = 'ease-in-out') => {
+  const handleAddKeyframe = useCallback((elementId: string, property: Keyframe['property'], value: any, easing: EasingType = systemSettings.defaultEasing) => {
     const newKf: Keyframe = {
       id: generateId('kf'),
       elementId,
@@ -375,21 +385,23 @@ export default function App() {
       title: 'Untitled Vector Artwork',
       version: '1.0.0',
       canvas: {
-        width: 800,
-        height: 600,
-        background: '#0B0F17',
-        showGrid: true,
-        snapToGrid: false,
-        gridSize: 20,
-        showRulers: true,
+        width: systemSettings.defaultCanvasWidth,
+        height: systemSettings.defaultCanvasHeight,
+        background: systemSettings.defaultCanvasBackground,
+        showGrid: systemSettings.defaultShowGrid,
+        snapToGrid: systemSettings.defaultSnapToGrid,
+        gridSize: systemSettings.defaultGridSize,
+        showRulers: systemSettings.defaultShowRulers,
+        showGuides: systemSettings.defaultShowGuides,
+        snapToGuides: systemSettings.defaultSnapToGuides,
       },
       rootNodes: [],
       animation: {
-        durationMs: 3000,
+        durationMs: systemSettings.defaultDurationMs,
         currentTimeMs: 0,
-        fps: 60,
+        fps: systemSettings.defaultFps,
         isPlaying: false,
-        isLooping: true,
+        isLooping: systemSettings.defaultLooping,
         keyframes: [],
       },
       createdAt: new Date().toISOString(),
@@ -475,7 +487,10 @@ export default function App() {
       const isInput = target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
       if (isInput) return;
 
-      if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
+      if ((e.ctrlKey || e.metaKey) && e.key === ',') {
+        e.preventDefault();
+        setIsSettingsModalOpen(true);
+      } else if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
         e.preventDefault();
         if (e.shiftKey) handleRedo();
         else handleUndo();
@@ -566,12 +581,13 @@ export default function App() {
 
   return (
     <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#070B12] text-slate-100 font-sans">
-      {/* Startup Splash Screen */}
-      {showSplash && (
+      {/* Startup / Manual Splash Screen */}
+      {splashMode !== null && (
         <SplashScreen
           appName="Drawing Studio"
           version={documentationData.version}
-          onComplete={() => setShowSplash(false)}
+          autoDismiss={splashMode === 'startup'}
+          onComplete={() => setSplashMode(null)}
         />
       )}
 
@@ -615,6 +631,11 @@ export default function App() {
           setIsDocsModalOpen(true);
         }}
         onOpenAbout={() => setIsAboutModalOpen(true)}
+        onOpenSettings={() => {
+          setSettingsScreen('ai');
+          setIsSettingsModalOpen(true);
+        }}
+        onLogoClick={() => setSplashMode('manual')}
         onDeleteSelected={handleDeleteSelected}
         onDuplicateSelected={handleDuplicateSelected}
       />
@@ -1019,6 +1040,11 @@ export default function App() {
         onClose={() => setIsAiModalOpen(false)}
         currentSvgString={currentSvgString}
         canvasSettings={doc.canvas}
+        systemSettings={systemSettings}
+        onOpenAiSettings={() => {
+          setSettingsScreen('ai');
+          setIsSettingsModalOpen(true);
+        }}
         onInsertGeneratedNodes={(newNodes, actionDesc) => {
           updateNodes([...doc.rootNodes, ...newNodes], actionDesc, true);
           notify(`Inserted ${newNodes.length} AI generated vector elements`, 'success');
@@ -1052,6 +1078,7 @@ export default function App() {
       <AboutModal
         isOpen={isAboutModalOpen}
         onClose={() => setIsAboutModalOpen(false)}
+        onLogoClick={() => setSplashMode('manual')}
         onOpenDocs={(tab) => {
           setActiveDocTab(tab);
           setIsDocsModalOpen(true);
@@ -1062,6 +1089,45 @@ export default function App() {
         isOpen={isOpenUrlModalOpen}
         onClose={() => setIsOpenUrlModalOpen(false)}
         onLoadedSvg={(svgText, title) => handleLoadSvgFromString(svgText, title)}
+      />
+
+      <SettingsModal
+        isOpen={isSettingsModalOpen}
+        onClose={() => setIsSettingsModalOpen(false)}
+        initialScreen={settingsScreen}
+        settings={systemSettings}
+        onSaveSettings={(next) => {
+          const saved = saveSystemSettings(next);
+          setSystemSettings(saved);
+          historyRef.current.setMaxDepth(saved.historyMaxDepth);
+          setPlatform(saved.defaultPlatform);
+          notify('System configuration saved', 'success');
+        }}
+        onApplyCanvasToDocument={(next) => {
+          setDoc((prev) => ({
+            ...prev,
+            canvas: {
+              ...prev.canvas,
+              width: next.defaultCanvasWidth,
+              height: next.defaultCanvasHeight,
+              background: next.defaultCanvasBackground,
+              showGrid: next.defaultShowGrid,
+              snapToGrid: next.defaultSnapToGrid,
+              gridSize: next.defaultGridSize,
+              showRulers: next.defaultShowRulers,
+              showGuides: next.defaultShowGuides,
+              snapToGuides: next.defaultSnapToGuides,
+            },
+          }));
+          notify('Applied canvas parameters to active document', 'success');
+        }}
+        onResetDefaults={() => {
+          const defaults = resetSystemSettings();
+          setSystemSettings(defaults);
+          historyRef.current.setMaxDepth(defaults.historyMaxDepth);
+          notify('Restored factory system defaults', 'info');
+          return defaults;
+        }}
       />
     </div>
   );

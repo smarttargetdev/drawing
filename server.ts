@@ -33,47 +33,104 @@ function getGenAI() {
   });
 }
 
-// Vector Generation & Editing with gemini-4-argon & ThinkingLevel.HIGH
+const ALLOWED_AI_MODELS = new Set([
+  'gemini-4-hydrogen',
+  'gemini-3.1-flash-lite',
+]);
+
+function resolveAiModel(requestedModel?: unknown): string {
+  if (typeof requestedModel === 'string' && ALLOWED_AI_MODELS.has(requestedModel)) {
+    return requestedModel;
+  }
+  return 'gemini-4-hydrogen';
+}
+
+function resolveThinkingLevel(requestedLevel?: unknown): ThinkingLevel {
+  if (requestedLevel === 'LOW') return ThinkingLevel.LOW;
+  if (requestedLevel === 'MEDIUM') return ThinkingLevel.MEDIUM;
+  return ThinkingLevel.HIGH;
+}
+
+function formatGeminiError(error: any): { status: number; message: string } {
+  const msg = String(error?.message || 'Gemini API request failed');
+  if (msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED')) {
+    return {
+      status: 429,
+      message: 'Rate limit or quota exceeded. Please try again shortly or switch models in System Settings.',
+    };
+  }
+  if (msg.includes('403') || msg.includes('PERMISSION_DENIED') || msg.includes('API_KEY_INVALID')) {
+    return {
+      status: 403,
+      message: 'API key missing or unauthorized. Please verify GEMINI_API_KEY in Settings > Secrets.',
+    };
+  }
+  return { status: 500, message: msg };
+}
+
+// Vector Generation & Editing with configurable Gemini model & thinking level
 app.post('/api/gemini/generate-vector', async (req: Request, res: Response): Promise<void> => {
   try {
-    const { prompt, currentSvg, action = 'create' } = req.body;
+    const {
+      prompt,
+      currentSvg,
+      action = 'create',
+      model: requestedModel,
+      thinkingLevel: requestedThinking,
+      precision = 2,
+      customInstructions = '',
+      canvasSize,
+    } = req.body;
+
     if (!prompt) {
       res.status(400).json({ error: 'Prompt is required' });
       return;
     }
 
+    const model = resolveAiModel(requestedModel);
+    const thinkingLevel = resolveThinkingLevel(requestedThinking);
+    const safePrecision = Math.min(6, Math.max(0, Number(precision) || 2));
+    const width = Number(canvasSize?.width) > 0 ? Number(canvasSize.width) : 800;
+    const height = Number(canvasSize?.height) > 0 ? Number(canvasSize.height) : 600;
+
     const ai = getGenAI();
 
-    const systemInstruction = `You are a world-class SVG vector artist, mathematician, and motion graphics engineer.
+    let systemInstruction = `You are a world-class SVG vector artist, mathematician, and motion graphics engineer.
 Your task is to produce high-precision, production-grade SVG artwork based on user specifications.
 
 Guidelines:
 1. Return ONLY clean SVG markup enclosed within \`\`\`xml ... \`\`\` or \`\`\`svg ... \`\`\` code fence, followed optionally by a 1-sentence note of what was created or transformed.
-2. Ensure the root element is <svg viewBox="0 0 800 600" width="800" height="600" xmlns="http://www.w3.org/2000/svg"> (or appropriate dimensions).
-3. Use precise path coordinates, cubic beziers ('C', 'S'), quadratic beziers ('Q'), arcs ('A'), and smooth geometry.
+2. Ensure the root element is <svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">.
+3. Use precise path coordinates rounded to ${safePrecision} decimal places, cubic beziers ('C', 'S'), quadratic beziers ('Q'), arcs ('A'), and smooth geometry.
 4. Utilize rich modern styling: gradients (<defs><linearGradient> or <radialGradient>), clean stroke caps, stroke-linejoin, and proper grouping (<g id="...">).
 5. Ensure every major group or path has an id and descriptive title/class for easy layer management in Drawing Studio.
 6. If the user asked to animate or keyframe, include SVG <animate> or <animateTransform> elements or CSS keyframes within a <style> tag.
 7. Avoid markdown headers, explanation essays, or code comments. Focus on producing pristine, valid SVG code.`;
+
+    if (typeof customInstructions === 'string' && customInstructions.trim()) {
+      systemInstruction += `\n\nStudio Style Directives:\n${customInstructions.trim().slice(0, 600)}`;
+    }
 
     let userContent = `User Request: ${prompt}`;
     if (currentSvg && (action === 'modify' || action === 'enhance')) {
       userContent += `\n\nExisting Canvas SVG context to modify/enhance:\n${currentSvg}`;
     }
 
+    const config: Record<string, any> = {
+      systemInstruction,
+    };
+    if (model.startsWith('gemini-4-')) {
+      config.thinkingConfig = { thinkingLevel };
+    }
+
     const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash',
+      model,
       contents: userContent,
-      config: {
-        systemInstruction,
-        thinkingConfig: {
-          thinkingLevel: ThinkingLevel.HIGH,
-        },
-      },
+      config,
     });
 
     const responseText = response.text || '';
-    
+
     // Extract SVG from response
     let extractedSvg = '';
     const xmlMatch = responseText.match(/```(?:xml|svg)?\s*([\s\S]*?)```/i);
@@ -88,37 +145,56 @@ Guidelines:
 
     res.json({
       success: true,
+      model,
       rawOutput: responseText,
       svg: extractedSvg,
     });
   } catch (error: any) {
     console.error('Error generating vector artwork:', error);
-    res.status(500).json({
-      error: error.message || 'Failed to generate vector artwork',
-    });
+    const formatted = formatGeminiError(error);
+    res.status(formatted.status).json({ error: formatted.message });
   }
 });
 
 // SVG Optimization & Path Clean-Up
 app.post('/api/gemini/optimize-svg', async (req: Request, res: Response): Promise<void> => {
   try {
-    const { svgCode } = req.body;
+    const {
+      svgCode,
+      model: requestedModel,
+      thinkingLevel: requestedThinking,
+      precision = 2,
+      customInstructions = '',
+    } = req.body;
+
     if (!svgCode) {
       res.status(400).json({ error: 'svgCode is required' });
       return;
     }
 
+    const model = resolveAiModel(requestedModel);
+    const thinkingLevel = resolveThinkingLevel(requestedThinking);
+    const safePrecision = Math.min(6, Math.max(0, Number(precision) || 2));
+
     const ai = getGenAI();
 
+    let systemInstruction =
+      'You are an SVG optimization engine. Output ONLY the cleaned SVG inside an ```xml code block.';
+    if (typeof customInstructions === 'string' && customInstructions.trim()) {
+      systemInstruction += `\n\nStudio Directives:\n${customInstructions.trim().slice(0, 600)}`;
+    }
+
+    const config: Record<string, any> = {
+      systemInstruction,
+    };
+    if (model.startsWith('gemini-4-')) {
+      config.thinkingConfig = { thinkingLevel };
+    }
+
     const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash',
-      contents: `Clean, optimize, and mathematically simplify the following SVG while preserving visual fidelity. Remove redundant nested <g> tags, normalize decimal precisions to 2 decimal places, simplify path strings, and ensure valid well-formed XML:\n\n${svgCode}`,
-      config: {
-        systemInstruction: 'You are an SVG optimization engine. Output ONLY the cleaned SVG inside an ```xml code block.',
-        thinkingConfig: {
-          thinkingLevel: ThinkingLevel.HIGH,
-        },
-      },
+      model,
+      contents: `Clean, optimize, and mathematically simplify the following SVG while preserving visual fidelity. Remove redundant nested <g> tags, normalize decimal precisions to ${safePrecision} decimal places, simplify path strings, and ensure valid well-formed XML:\n\n${svgCode}`,
+      config,
     });
 
     const responseText = response.text || '';
@@ -127,13 +203,13 @@ app.post('/api/gemini/optimize-svg', async (req: Request, res: Response): Promis
 
     res.json({
       success: true,
+      model,
       svg: cleanedSvg,
     });
   } catch (error: any) {
     console.error('Error optimizing SVG:', error);
-    res.status(500).json({
-      error: error.message || 'Failed to optimize SVG',
-    });
+    const formatted = formatGeminiError(error);
+    res.status(formatted.status).json({ error: formatted.message });
   }
 });
 

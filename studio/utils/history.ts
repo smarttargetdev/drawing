@@ -14,13 +14,21 @@ export class HistoryManager {
   private lastSnapshotTime: number = 0;
   private debounceMs: number = 250;
 
-  constructor(initialNodes: SvgNode[] = [], initialSelectedIds: string[] = []) {
+  constructor(initialNodes: SvgNode[] = [], initialSelectedIds: string[] = [], maxDepth: number = 60) {
+    this.maxDepth = Math.max(10, maxDepth);
     this.undoStack.push({
       nodes: this.deepClone(initialNodes),
       selectedNodeIds: [...initialSelectedIds],
       action: 'Initial Document',
       timestamp: Date.now(),
     });
+  }
+
+  public setMaxDepth(depth: number): void {
+    this.maxDepth = Math.max(10, Math.min(250, Math.round(depth)));
+    while (this.undoStack.length > this.maxDepth) {
+      this.undoStack.shift();
+    }
   }
 
   // Deep clone helper

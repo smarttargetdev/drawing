@@ -22,10 +22,12 @@ import {
   BookOpen,
   Cpu,
   Globe,
-  GitBranch
+  GitBranch,
+  Settings
 } from 'lucide-react';
 import { ViewMode, PlatformPreset, ProjectDocument } from '../types/editor';
 import { sampleCyberEmblem, sampleSolarOrbit } from '../utils/sampleDocuments';
+import targetLogo from '../assets/target.svg';
 
 interface HeaderProps {
   document: ProjectDocument;
@@ -51,6 +53,8 @@ interface HeaderProps {
   onOpenPluginModal: () => void;
   onOpenHelpDoc: (tab: 'documentation' | 'architecture' | 'components') => void;
   onOpenAbout: () => void;
+  onOpenSettings: () => void;
+  onLogoClick: () => void;
   onDeleteSelected: () => void;
   onDuplicateSelected: () => void;
 }
@@ -79,6 +83,8 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenPluginModal,
   onOpenHelpDoc,
   onOpenAbout,
+  onOpenSettings,
+  onLogoClick,
   onDeleteSelected,
   onDuplicateSelected,
 }) => {
@@ -106,16 +112,21 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Left Zone: Brand Wordmark & Document Title */}
       <div className="flex items-center gap-1.5 sm:gap-3 shrink-0 min-w-0">
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <button
+          type="button"
+          onClick={onLogoClick}
+          title="Show Splash Screen"
+          className="flex items-center gap-1.5 sm:gap-2 px-1 py-0.5 rounded-lg hover:bg-slate-800/80 transition-colors cursor-pointer"
+        >
           <img
-            src="https://assets.smarttarget.com.br/company/target.svg"
+            src={targetLogo}
             alt="Drawing Studio Logo"
             className="w-7 h-7 object-contain shrink-0 drop-shadow-sm"
           />
           <span className="hidden lg:inline font-bold tracking-tight text-slate-100 text-sm whitespace-nowrap">
             Drawing Studio
           </span>
-        </div>
+        </button>
 
         <div className="hidden sm:block h-4 w-[1px] bg-slate-800" />
 
@@ -238,6 +249,17 @@ export const Header: React.FC<HeaderProps> = ({
                       <span>Delete</span>
                     </div>
                     <span className="text-[10px] text-slate-500">Del</span>
+                  </button>
+                  <div className="my-1 border-t border-slate-800" />
+                  <button
+                    onClick={() => { onOpenSettings(); setActiveMenu(null); }}
+                    className="w-full text-left px-3 py-1.5 hover:bg-indigo-600/20 hover:text-indigo-300 flex items-center justify-between"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Settings className="w-3.5 h-3.5 text-indigo-400" />
+                      <span>System Settings...</span>
+                    </div>
+                    <span className="text-[10px] text-slate-500">Ctrl+,</span>
                   </button>
                 </div>
               </>
@@ -413,6 +435,16 @@ export const Header: React.FC<HeaderProps> = ({
         >
           <Sparkles className="w-3.5 h-3.5 text-indigo-400 animate-pulse" />
           <span className="hidden sm:inline">AI Drawing Studio</span>
+        </button>
+
+        <button
+          onClick={onOpenSettings}
+          title="System Configuration (Ctrl+,)"
+          aria-label="Open System Settings"
+          className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 text-slate-300 hover:text-white transition-colors flex items-center gap-1.5"
+        >
+          <Settings className="w-3.5 h-3.5 text-slate-300" />
+          <span className="hidden xl:inline font-medium">Settings</span>
         </button>
 
         <button

@@ -2,17 +2,16 @@ import React, { useState } from 'react';
 import { 
   Sparkles, 
   X, 
-  Send, 
   Loader2, 
   Check, 
   Wand2, 
   Code, 
   Eye, 
-  Layers, 
-  Cpu, 
-  Maximize2 
+  Cpu,
+  Sliders
 } from 'lucide-react';
 import { SvgNode, CanvasSettings } from '../types/editor';
+import { AI_MODEL_CATALOG, SystemSettings } from '../types/settings';
 import { svgStringToNodes } from '../utils/svgParser';
 
 interface AiAssistantModalProps {
@@ -21,6 +20,8 @@ interface AiAssistantModalProps {
   currentSvgString: string;
   onInsertGeneratedNodes: (nodes: SvgNode[], actionDesc: string) => void;
   canvasSettings: CanvasSettings;
+  systemSettings: SystemSettings;
+  onOpenAiSettings: () => void;
 }
 
 const INSPIRATION_PROMPTS = [
@@ -36,6 +37,8 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
   currentSvgString,
   onInsertGeneratedNodes,
   canvasSettings,
+  systemSettings,
+  onOpenAiSettings,
 }) => {
   const [prompt, setPrompt] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -45,6 +48,9 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
   const [mode, setMode] = useState<'create' | 'modify' | 'optimize'>('create');
 
   if (!isOpen) return null;
+
+  const activeModelInfo =
+    AI_MODEL_CATALOG.find((m) => m.id === systemSettings.aiModel) || AI_MODEL_CATALOG[0];
 
   const handleGenerate = async () => {
     if (!prompt.trim() && mode !== 'optimize') return;
@@ -56,7 +62,13 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
         const res = await fetch('/api/gemini/optimize-svg', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ svgCode: currentSvgString }),
+          body: JSON.stringify({
+            svgCode: currentSvgString,
+            model: systemSettings.aiModel,
+            thinkingLevel: systemSettings.aiThinkingLevel,
+            precision: systemSettings.aiDecimalPrecision,
+            customInstructions: systemSettings.aiCustomSystemDirectives,
+          }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Optimization failed');
@@ -69,6 +81,13 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
             prompt,
             currentSvg: currentSvgString,
             action: mode,
+            model: systemSettings.aiModel,
+            thinkingLevel: systemSettings.aiThinkingLevel,
+            precision: systemSettings.aiDecimalPrecision,
+            customInstructions: systemSettings.aiCustomSystemDirectives,
+            canvasSize: systemSettings.aiIncludeCanvasContext
+              ? { width: canvasSettings.width, height: canvasSettings.height }
+              : undefined,
           }),
         });
         const data = await res.json();
@@ -103,31 +122,45 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-150">
       <div className="w-full max-w-4xl bg-[#0E1522] border border-[#1E293B] rounded-2xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden text-xs">
         {/* Modal Header */}
-        <div className="p-4 border-b border-[#1E293B] flex items-center justify-between bg-[#0A0F1A]">
-          <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center shadow-md shadow-indigo-500/20">
+        <div className="p-4 border-b border-[#1E293B] flex items-center justify-between gap-2 bg-[#0A0F1A]">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center shadow-md shadow-indigo-500/20 shrink-0">
               <Sparkles className="w-4 h-4 text-white" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-slate-100 text-sm">Gemini 3.8 Flash Drawing Studio</span>
-                <span className="px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-[10px] font-mono flex items-center gap-1">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-bold text-slate-100 text-sm">AI Drawing Studio</span>
+                <span className="px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 text-[10px] font-mono flex items-center gap-1">
                   <Cpu className="w-2.5 h-2.5" />
-                  <span>Thinking: HIGH</span>
+                  <span>{activeModelInfo.name} · {systemSettings.aiThinkingLevel}</span>
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 mt-0.5">
+              <p className="text-[11px] text-slate-400 mt-0.5 truncate">
                 Generative vector synthesis, bezier path mathematics, and SVG optimization
               </p>
             </div>
           </div>
 
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              onClick={() => {
+                onClose();
+                onOpenAiSettings();
+              }}
+              className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white transition-colors flex items-center gap-1.5 text-[11px]"
+              title="Configure AI Model & Parameters"
+            >
+              <Sliders className="w-3.5 h-3.5 text-indigo-400" />
+              <span className="hidden sm:inline">Model Settings</span>
+            </button>
+
+            <button
+              onClick={onClose}
+              className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* Modal Body */}
@@ -184,14 +217,14 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
                     onClick={() => setPrompt(sample)}
                     className="text-[11px] text-slate-400 hover:text-indigo-300 bg-slate-900 hover:bg-slate-800/80 px-2.5 py-1 rounded-full border border-slate-800 transition-colors text-left"
                   >
-                    "{sample.slice(0, 48)}..."
+                    &quot;{sample.slice(0, 48)}...&quot;
                   </button>
                 ))}
               </div>
             </div>
           ) : (
             <div className="p-3 bg-slate-900/60 border border-slate-800 rounded-xl text-slate-300 text-xs leading-relaxed">
-              Gemini 3.8 Flash will analyze your current canvas SVG, normalize decimal precision to 2 digits, remove redundant wrappers, and simplify bezier curves without visual degradation.
+              {activeModelInfo.name} will analyze your current canvas SVG, normalize decimal precision to {systemSettings.aiDecimalPrecision} digits, remove redundant wrappers, and simplify bezier curves without visual degradation.
             </div>
           )}
 

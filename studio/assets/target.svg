@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="60 10 380 380" width="380" height="380" role="img" aria-labelledby="title description">
+  <title id="title">Smart Target</title>
+  <desc id="description">Logotipo da Smart Target</desc>
+  <defs>
+    <radialGradient id="gradientTarget" cx="50%" cy="50%" r="50%" fx="30%" fy="30%">
+      <stop offset="0%" stop-color="#FF4D4D" />
+      <stop offset="100%" stop-color="#C41E3A" />
+    </radialGradient>
+    <filter id="filterTarget" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="4" dy="2" stdDeviation="4" flood-color="#000000" flood-opacity="0.5" />
+    </filter>
+    <filter id="filterArrow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="-4" dy="2" stdDeviation="2" flood-color="#000000" flood-opacity="0.5" />
+    </filter>
+    <symbol id="symbolTarget" viewBox="0 0 500 560" preserveAspectRatio="none">
+      <circle cx="250" cy="200" r="160px" fill="url(#gradientTarget)" stroke="#1A1A1A" stroke-width="1" stroke-linejoin="round" />
+      <circle cx="250" cy="200" r="125px" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="1" stroke-linejoin="round" />
+      <circle cx="250" cy="200" r="90px" fill="url(#gradientTarget)" stroke="#1A1A1A" stroke-width="1" stroke-linejoin="round" />
+      <circle cx="250" cy="200" r="55px" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="1" stroke-linejoin="round" />
+      <circle cx="250" cy="200" r="25px" fill="url(#gradientTarget)" stroke="#1A1A1A" stroke-width="1" stroke-linejoin="round" />
+    </symbol>
+    <symbol id="symbolArrow" viewBox="0 0 500 560" preserveAspectRatio="none">
+      <g transform="translate(218, -120) rotate(45)">
+        <rect stroke="#1A1A1A" stroke-width="1" stroke-linejoin="round" fill="#2C3E50" x="246" y="4" width="8" height="176" />
+        <polygon stroke="#1A1A1A" stroke-width="1" stroke-linejoin="round" fill="#1A252F" points="250,208 237,172 250,180 263,172" />
+        <g stroke="#1A1A1A" stroke-width="1" stroke-linejoin="round" fill="#E74C3C">
+          <path d="M246,40 L228,8 L233,4 L246,22 Z" />
+          <path d="M254,40 L272,8 L267,4 L254,22 Z" />
+        </g>
+        <circle stroke="#1A1A1A" stroke-width="1" stroke-linejoin="round" fill="#2C3E50" cx="250" cy="4" r="4"  />
+      </g>
+    </symbol>
+    <symbol id="image">
+      <use id="shapeTarget" width="500" height="560" filter="url(#filterTarget)" href="#symbolTarget" />
+      <use id="shapeArrow" width="500" height="560" filter="url(#filterArrow)" href="#symbolArrow" />
+    </symbol>
+  </defs>
+  <use href="#image" width="500" height="560" />
+</svg>
